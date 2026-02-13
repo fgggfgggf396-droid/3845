@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>شيعة – كاملة</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui; }
+    body {
+      background: #0a0f1e;
+      color: white;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+    body.light {
+      background: #f0f4fa;
+      color: #0a0f1e;
+    }
+    .container { max-width: 600px; width: 100%; }
+    .glass {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 32px;
+      padding: 24px;
+    }
+    body.light .glass {
+      background: rgba(255,255,255,0.8);
+      border-color: rgba(0,0,0,0.1);
+    }
+    h1 { color: #4ade80; text-align: center; margin-bottom: 8px; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 16px;
+      padding-bottom: 4px;
+    }
+    .tab-btn {
+      background: #1e293b;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 40px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    body.light .tab-btn { background: #e2e8f0; color: #0a0f1e; }
+    .tab-btn.active { background: #4ade80; color: black; }
+    input, button {
+      width: 100%;
+      padding: 14px;
+      margin: 8px 0;
+      border-radius: 60px;
+      border: none;
+      font-size: 16px;
+    }
+    input { background: rgba(255,255,255,0.1); color: white; text-align: center; }
+    body.light input { background: white; color: black; border: 1px solid #ccc; }
+    button {
+      background: #4ade80;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.1s;
+    }
+    button:active { transform: scale(0.96); }
+    .hidden { display: none !important; }
+    #chatMessages, #newsFeed, .game-canvas {
+      background: rgba(0,0,0,0.2);
+      border-radius: 20px;
+      padding: 16px;
+      margin: 16px 0;
+      height: 250px;
+      overflow-y: auto;
+    }
+    .peer-item, .message-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 20px;
+      border: 3px solid #4ade80;
+      background: #1e293b;
+      touch-action: none;
+    }
+    .flex-row { display: flex; gap: 8px; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="glass">
+
+      <!------------------------ رأس التطبيق ------------------------>
+      <div class="flex-row" style="justify-content: space-between;">
+        <h1>⚔️ شيعة</h1>
+        <div class="flex-row">
+          <span id="userDisplay" style="background: #1e293b; padding: 6px 16px; border-radius: 40px;">😇 علي</span>
+          <button id="themeToggle" style="width: auto; margin: 0;">🌙</button>
+        </div>
+      </div>
+
+      <!------------------------ التبويبات ------------------------>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="voice">🎧 صوت</button>
+        <button class="tab-btn" data-tab="chat">💬 دردشة</button>
+        <button class="tab-btn" data-tab="draw">🎨 رسم</button>
+        <button class="tab-btn" data-tab="news">📰 أخبار</button>
+        <button class="tab-btn" data-tab="boxing">🥊 ملاكمه</button>
+      </div>
+
+      <!------------------------ إعداد المستخدم ------------------------>
+      <div id="userSetup" style="display: flex; gap: 8px; margin-bottom: 16px;">
+        <input type="text" id="userName" placeholder="اسمك" value="علي">
+        <select id="userEmoji" style="border-radius: 60px; padding: 14px;">
+          <option>😇</option><option>😡</option><option>😈</option><option>⚔️</option><option>🛡️</option>
+        </select>
+        <button id="updateUserBtn" style="width: auto;">✏️</button>
+      </div>
+
+      <!------------------------ منطقة المحتوى ------------------------>
+      <div id="contentArea"></div>
+
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "trystero": "https://cdn.jsdelivr.net/npm/trystero@0.21.0/trystero.min.js",
+        "trystero/torrent": "https://cdn.jsdelivr.net/npm/trystero@0.21.0/torrent.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    // ------------------------------------------------------------
+    // شيعة – التطبيق الكامل النهائي
+    // ✅ صوت P2P (Trystero)
+    // ✅ دردشة P2P (سريعة، لا ثقل)
+    // ✅ رسم P2P (فوري)
+    // ✅ أخبار Firebase (تخزين دائم)
+    // ✅ ملاكمه P2P (canvas + تحدي)
+    // ✅ واجهة خفيفة، تبويبات، سمات
+    // ------------------------------------------------------------
+    import { joinRoom } from 'trystero/torrent';
+
+    // ================== 1. إعداد Firebase للأخبار ==================
+    // علي – هنا حط رابط Firebase بتاعك (للأخبار فقط)
+    const FIREBASE_URL = 'https://shia-3eaef-default-rtdb.firebaseio.com/';
+
+    // ================== 2. بيانات المستخدم ==================
+    let myId = localStorage.getItem('shia_userId') || 'U' + Date.now() + '-' + Math.random().toString(36).substring(2,6);
+    localStorage.setItem('shia_userId', myId);
+    
+    let myName = localStorage.getItem('shia_name') || 'علي';
+    let myEmoji = localStorage.getItem('shia_emoji') || '😇';
+    
+    let room, localStream, isMuted = false;
+    let peers = {};          // المتصلون
+    let boxingOpponent = null; // خصم الملاكمه
+    
+    // عناصر
+    const userDisplay = document.getElementById('userDisplay');
+    const userNameInput = document.getElementById('userName');
+    const userEmojiSelect = document.getElementById('userEmoji');
+    const contentArea = document.getElementById('contentArea');
+    const themeToggle = document.getElementById('themeToggle');
+    const tabs = document.querySelectorAll('.tab-btn');
+
+    // تحديث العرض
+    function updateUserUI() {
+      userDisplay.innerHTML = `${myEmoji} ${myName}`;
+      localStorage.setItem('shia_name', myName);
+      localStorage.setItem('shia_emoji', myEmoji);
+    }
+    updateUserUI();
+    
+    document.getElementById('updateUserBtn').addEventListener('click', () => {
+      myName = userNameInput.value.trim() || 'علي';
+      myEmoji = userEmojiSelect.value;
+      updateUserUI();
+    });
+
+    // ================== 3. الوضع الليلي/النهاري ==================
+    if (localStorage.getItem('shia_theme') === 'light') {
+      document.body.classList.add('light');
+      themeToggle.textContent = '☀️';
+    }
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('light');
+      const isLight = document.body.classList.contains('light');
+      localStorage.setItem('shia_theme', isLight ? 'light' : 'dark');
+      themeToggle.textContent = isLight ? '☀️' : '🌙';
+    });
+
+    // ================== 4. نظام التبويبات ==================
+    function showTab(tabId) {
+      tabs.forEach(b => b.classList.remove('active'));
+      document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
+      
+      if (tabId === 'voice') renderVoiceTab();
+      if (tabId === 'chat') renderChatTab();
+      if (tabId === 'draw') renderDrawTab();
+      if (tabId === 'news') renderNewsTab();
+      if (tabId === 'boxing') renderBoxingTab();
+    }
+    
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => showTab(btn.dataset.tab));
+    });
+
+    // ================== 5. الغرفة الصوتية والدردشة (مشتركة) ==================
+    async function initRoom() {
+      if (room) return;
+      try {
+        room = joinRoom({ appId: 'shia-full-' + myId.slice(0,6) }, 'shia-main');
+        
+        // طلب الميكروفون
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        room.addStream(localStream);
+        
+        // على طول أرسل اسمي للكل
+        room.onPeerJoin((peerId) => {
+          setTimeout(() => {
+            room.sendData('*', { type: 'userInfo', name: myName, emoji: myEmoji });
+          }, 500);
+        });
+        
+        // استقبال الصوت
+        room.onPeerStream((stream, peerId) => {
+          if (!peers[peerId]) peers[peerId] = {};
+          peers[peerId].stream = stream;
+          const audio = new Audio();
+          audio.srcObject = stream;
+          audio.autoplay = true;
+          peers[peerId].audioEl = audio;
+        });
+        
+        // استقبال البيانات (الاسم، الرسائل، الرسم، الملاكمه)
+        room.onData((data, peerId) => {
+          if (data.type === 'userInfo') {
+            if (!peers[peerId]) peers[peerId] = {};
+            peers[peerId].name = data.name;
+            peers[peerId].emoji = data.emoji;
+            updatePeersList();
+          }
+          
+          if (data.type === 'chat') {
+            appendChatMessage(data.sender, data.text, data.emoji);
+          }
+          
+          if (data.type === 'draw') {
+            // لوحة الرسم – نرسم الخط
+            const canvas = document.querySelector('.draw-canvas');
+            if (canvas) {
+              const ctx = canvas.getContext('2d');
+              ctx.strokeStyle = data.color;
+              ctx.lineWidth = 4;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(data.lx, data.ly);
+              ctx.lineTo(data.x, data.y);
+              ctx.stroke();
+            }
+          }
+          
+          if (data.type === 'boxingMove') {
+            // تحديث موقع الخصم في لعبة الملاكمه
+            if (boxingOpponent === peerId) {
+              const canvas = document.querySelector('.boxing-canvas');
+              if (canvas) {
+                const ctx = canvas.getContext('2d');
+                // بنرسم الخصم في مكانه
+                drawBoxingEnemy(ctx, data.x, data.y);
+              }
+            }
+          }
+          
+          if (data.type === 'boxingHit') {
+            // جابو ضربة
+            alert(`💥 ضربة من ${peers[peerId]?.name || 'خصم'}`);
+          }
+        });
+        
+        room.onPeerLeave((peerId) => {
+          delete peers[peerId];
+          updatePeersList();
+        });
+        
+      } catch (e) {
+        console.warn('الصوت مش شغال، المكروفون؟');
+      }
+    }
+
+    // تحديث قائمة المتصلين (تظهر في التبويبات اللي فيها قائمة)
+    function updatePeersList() {
+      const container = document.getElementById('peersList');
+      if (!container) return;
+      const peerIds = Object.keys(peers).filter(id => id !== room?.selfId);
+      if (peerIds.length === 0) {
+        container.innerHTML = '<p style="color: #94a3b8;">لا يوجد متصلين</p>';
+        return;
+      }
+      let html = '';
+      peerIds.forEach(id => {
+        const p = peers[id] || { name: id.slice(0,6), emoji: '👤' };
+        html += `<div class="peer-item"><span>${p.emoji} ${p.name}</span><span style="color:#4ade80;">● متصل</span></div>`;
+      });
+      container.innerHTML = html;
+    }
+
+    // ================== 6. التبويب: صوت 🎧 ==================
+    function renderVoiceTab() {
+      contentArea.innerHTML = `
+        <div>
+          <div style="background:#1e293b; border-radius:20px; padding:16px; margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span>🎧 غرفة الصوت</span>
+              <span id="peerCount" style="background:#22c55e; padding:4px 12px; border-radius:60px;">0</span>
+            </div>
+            <button id="muteBtn" style="background:#64748b; margin-top:16px;">🎤 كتم</button>
+          </div>
+          <div style="background:rgba(0,0,0,0.2); border-radius:20px; padding:16px;">
+            <h4 style="margin-bottom:8px;">👥 المتصلون</h4>
+            <div id="peersList"></div>
+          </div>
+        </div>
+      `;
+      initRoom().then(() => {
+        updatePeersList();
+        const muteBtn = document.getElementById('muteBtn');
+        muteBtn.addEventListener('click', () => {
+          isMuted = !isMuted;
+          localStream?.getAudioTracks().forEach(t => t.enabled = !isMuted);
+          muteBtn.textContent = isMuted ? '🎤 تشغيل' : '🎤 كتم';
+        });
+        
+        // تحديث عداد المتصلين
+        setInterval(() => {
+          const count = Object.keys(peers).length;
+          const el = document.getElementById('peerCount');
+          if (el) el.textContent = count;
+        }, 1000);
+      });
+    }
+
+    // ================== 7. التبويب: دردشة 💬 (P2P, سريع جداً) ==================
+    let chatHistory = [];
+    function renderChatTab() {
+      contentArea.innerHTML = `
+        <div>
+          <div id="chatMessages" style="background:rgba(0,0,0,0.2); border-radius:20px; padding:16px; height:300px; overflow-y:auto; margin-bottom:16px;"></div>
+          <div class="flex-row">
+            <input type="text" id="chatInput" placeholder="اكتب رسالة..." style="flex:1;">
+            <button id="sendChatBtn" style="width:auto; background:#3b82f6;">➡️</button>
+          </div>
+        </div>
+      `;
+      initRoom();
+      
+      const chatMessages = document.getElementById('chatMessages');
+      const chatInput = document.getElementById('chatInput');
+      const sendBtn = document.getElementById('sendChatBtn');
+      
+      // عرض الرسائل المخزنة مؤقتاً
+      chatHistory.forEach(msg => appendChatMessage(msg.sender, msg.text, msg.emoji));
+      
+      sendBtn.addEventListener('click', () => {
+        const txt = chatInput.value.trim();
+        if (!txt || !room) return;
+        const msg = { type: 'chat', sender: myName, emoji: myEmoji, text: txt };
+        room.sendData('*', msg);
+        appendChatMessage(myName, txt, myEmoji);
+        chatHistory.push({ sender: myName, text: txt, emoji: myEmoji });
+        chatInput.value = '';
+      });
+    }
+    
+    function appendChatMessage(sender, text, emoji = '💬') {
+      const chatMessages = document.getElementById('chatMessages');
+      if (!chatMessages) return;
+      const div = document.createElement('div');
+      div.className = 'message-item';
+      div.style.padding = '6px 12px';
+      div.style.background = 'rgba(255,255,255,0.05)';
+      div.style.borderRadius = '20px';
+      div.style.marginBottom = '4px';
+      div.innerHTML = `<span><span style="font-size:1.3rem;">${emoji}</span> <strong style="color:#4ade80;">${sender}:</strong> ${text}</span>`;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // ================== 8. التبويب: رسم 🎨 (P2P, فوري) ==================
+    let isDrawing = false;
+    let lastX = 0, lastY = 0;
+    function renderDrawTab() {
+      contentArea.innerHTML = `
+        <div>
+          <canvas id="drawCanvas" width="500" height="350" class="draw-canvas" style="background:white; border-radius:20px; margin-bottom:8px;"></canvas>
+          <div class="flex-row">
+            <input type="color" id="drawColor" value="#ff0000" style="width:60px; height:60px; border-radius:50%; margin:0;">
+            <button id="clearDrawBtn" style="background:#ef4444;">🧽 مسح</button>
+          </div>
+        </div>
+      `;
+      initRoom();
+      
+      const canvas = document.getElementById('drawCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      
+      canvas.addEventListener('pointerdown', (e) => {
+        isDrawing = true;
+        const rect = canvas.getBoundingClientRect();
+        lastX = (e.clientX - rect.left) * (canvas.width / rect.width);
+        lastY = (e.clientY - rect.top) * (canvas.height / rect.height);
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 2, 0, 2*Math.PI);
+        ctx.fillStyle = document.getElementById('drawColor').value;
+        ctx.fill();
+      });
+      
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+        const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+        
+        ctx.strokeStyle = document.getElementById('drawColor').value;
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        
+        // أرسل للخصم
+        room?.sendData('*', {
+          type: 'draw',
+          x, y, lx: lastX, ly: lastY,
+          color: document.getElementById('drawColor').value
+        });
+        
+        lastX = x; lastY = y;
+      });
+      
+      canvas.addEventListener('pointerup', () => isDrawing = false);
+      canvas.addEventListener('pointerleave', () => isDrawing = false);
+      
+      document.getElementById('clearDrawBtn').addEventListener('click', () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      });
+    }
+
+    // ================== 9. التبويب: أخبار 📰 (Firebase) ==================
+    function renderNewsTab() {
+      contentArea.innerHTML = `
+        <div>
+          <div style="background:#1e293b; border-radius:20px; padding:16px; margin-bottom:16px;">
+            <textarea id="newsContent" rows="2" placeholder="اكتب خبرك..." style="width:100%; padding:12px; border-radius:20px; border:none; background:rgba(255,255,255,0.1); color:white; margin-bottom:8px;"></textarea>
+            <input id="newsImage" type="text" placeholder="رابط الصورة (اختياري)" style="width:100%; margin-bottom:8px;">
+            <button id="postNewsBtn" style="background:#3b82f6;">📢 نشر</button>
+          </div>
+          <div id="newsFeed" style="background:rgba(0,0,0,0.2); border-radius:20px; padding:16px; height:350px; overflow-y:auto;"></div>
+        </div>
+      `;
+      
+      loadNews();
+      
+      document.getElementById('postNewsBtn').addEventListener('click', async () => {
+        const content = document.getElementById('newsContent').value.trim();
+        if (!content) return;
+        const post = {
+          author: myName,
+          emoji: myEmoji,
+          content,
+          imageUrl: document.getElementById('newsImage').value.trim() || null,
+          timestamp: Date.now()
+        };
+        try {
+          await fetch(`${FIREBASE_URL}/news.json`, { method: 'POST', body: JSON.stringify(post) });
+          document.getElementById('newsContent').value = '';
+          document.getElementById('newsImage').value = '';
+          loadNews();
+        } catch(e) { alert('فشل نشر الخبر'); }
+      });
+    }
+    
+    async function loadNews() {
+      try {
+        const res = await fetch(`${FIREBASE_URL}/news.json?orderBy="$key"&limitToLast=20`);
+        const data = await res.json();
+        const feed = document.getElementById('newsFeed');
+        if (!feed) return;
+        if (!data) { feed.innerHTML = '<p style="color:#94a3b8;">لا أخبار بعد...</p>'; return; }
+        let html = '';
+        Object.keys(data).reverse().forEach(key => {
+          const p = data[key];
+          html += `<div style="background:rgba(255,255,255,0.05); border-radius:16px; padding:12px; margin-bottom:12px;">
+            <div style="display:flex; gap:8px; align-items:center; margin-bottom:4px;">
+              <span style="font-size:1.5rem;">${p.emoji||'📰'}</span>
+              <span style="font-weight:bold; color:#4ade80;">${p.author||'?'}</span>
+              <span style="font-size:10px; color:#94a3b8;">${new Date(p.timestamp).toLocaleString('ar-EG')}</span>
+            </div>
+            <p style="margin-bottom:8px;">${p.content}</p>
+            ${p.imageUrl ? `<img src="${p.imageUrl}" style="max-width:100%; border-radius:12px;" onerror="this.style.display='none'">` : ''}
+          </div>`;
+        });
+        feed.innerHTML = html;
+      } catch(e) {}
+    }
+
+    // ================== 10. التبويب: ملاكمه 🥊 ==================
+    let boxingCanvas, boxingCtx;
+    let myX = 150, myY = 250;
+    let enemyX = 150, enemyY = 50;
+    
+    function renderBoxingTab() {
+      contentArea.innerHTML = `
+        <div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+            <span style="background:#1e293b; padding:8px 16px; border-radius:40px;">${myEmoji} أنت</span>
+            <span style="background:#1e293b; padding:8px 16px; border-radius:40px;">👤 خصم</span>
+          </div>
+          <canvas id="boxingCanvas" width="400" height="350" class="boxing-canvas" style="background:#14532d; border-radius:20px; margin-bottom:8px;"></canvas>
+          <div class="flex-row" style="justify-content:center;">
+            <button id="leftBtn" style="width:60px; background:#3b82f6;">⬅️</button>
+            <button id="hitBtn" style="width:80px; background:#ef4444;">💥 لكمة</button>
+            <button id="rightBtn" style="width:60px; background:#3b82f6;">➡️</button>
+          </div>
+          <p style="text-align:center; color:#94a3b8; margin-top:8px;">تحدى صديقك أولاً في غرفة الصوت، ثم العب</p>
+        </div>
+      `;
+      
+      initRoom();
+      boxingCanvas = document.getElementById('boxingCanvas');
+      boxingCtx = boxingCanvas.getContext('2d');
+      
+      // ارسم الحلبة
+      function drawRing() {
+        boxingCtx.clearRect(0, 0, 400, 350);
+        // أرضية
+        boxingCtx.fillStyle = '#14532d';
+        boxingCtx.fillRect(0, 0, 400, 350);
+        // لاعب
+        boxingCtx.fillStyle = '#4ade80';
+        boxingCtx.beginPath();
+        boxingCtx.arc(myX, myY, 20, 0, 2*Math.PI);
+        boxingCtx.fill();
+        boxingCtx.fillStyle = 'white';
+        boxingCtx.font = '20px Arial';
+        boxingCtx.fillText(myEmoji, myX-15, myY-25);
+        // خصم
+        boxingCtx.fillStyle = '#ef4444';
+        boxingCtx.beginPath();
+        boxingCtx.arc(enemyX, enemyY, 20, 0, 2*Math.PI);
+        boxingCtx.fill();
+        boxingCtx.fillStyle = 'white';
+        boxingCtx.fillText('👤', enemyX-15, enemyY-25);
+      }
+      drawRing();
+      
+      // تحريك اليد
+      document.getElementById('leftBtn').addEventListener('click', () => {
+        myX = Math.max(40, myX - 15);
+        drawRing();
+        room?.sendData('*', { type: 'boxingMove', x: myX, y: myY });
+      });
+      document.getElementById('rightBtn').addEventListener('click', () => {
+        myX = Math.min(360, myX + 15);
+        drawRing();
+        room?.sendData('*', { type: 'boxingMove', x: myX, y: myY });
+      });
+      document.getElementById('hitBtn').addEventListener('click', () => {
+        // هل الخصم قريب؟
+        const dist = Math.hypot(myX - enemyX, myY - enemyY);
+        if (dist < 50) {
+          alert('💥 صابت! أحسنت');
+          room?.sendData('*', { type: 'boxingHit' });
+        } else {
+          alert('💨 بعيد، اقترب أكثر');
+        }
+      });
+    }
+    
+    function drawBoxingEnemy(ctx, x, y) {
+      enemyX = x; enemyY = y;
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(enemyX, enemyY, 20, 0, 2*Math.PI);
+      ctx.fill();
+      ctx.fillStyle = 'white';
+      ctx.fillText('👤', enemyX-15, enemyY-25);
+    }
+
+    // ================== 11. ابدأ بالتبويب الافتراضي ==================
+    showTab('voice');
+  </script>
+</body>
+</html>
